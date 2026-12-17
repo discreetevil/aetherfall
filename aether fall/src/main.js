@@ -105,7 +105,15 @@ async function boot() {
   // ---- renderer ----------------------------------------------------------
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false });
+    const useWebGL1 = params.has('webgl1') || params.get('quality') === 'low';
+    const webgl1Context = useWebGL1 ? canvas.getContext('webgl', {
+      alpha: false, antialias: false, powerPreference: 'low-power',
+      failIfMajorPerformanceCaveat: false,
+    }) : undefined;
+    renderer = new THREE.WebGLRenderer({
+      canvas, context: webgl1Context, antialias: false,
+      powerPreference: 'low-power', failIfMajorPerformanceCaveat: false,
+    });
   } catch (err) {
     elLoadingText.textContent = 'WebGL could not be started in this browser. Enable hardware acceleration or try another browser.';
     console.error(err);
@@ -146,7 +154,7 @@ async function boot() {
   // Isolated renderer diagnostic: bypasses all game systems and renders one
   // primitive so WebGL/Three.js stability can be separated from scene load.
   if (params.has('test')) {
-    const loadingOverlay = document.querySelector('#loading-overlay');
+    const loadingOverlay = document.querySelector('#loading');
     if (loadingOverlay) loadingOverlay.classList.add('hidden');
     const testScene = new THREE.Scene();
     testScene.background = new THREE.Color(0x10243a);
