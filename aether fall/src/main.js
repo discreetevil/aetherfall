@@ -120,11 +120,11 @@ async function boot() {
     }
     const is2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
     const vertexSource = is2
-      ? '#version 300 es\\nin vec2 position;\\nvoid main(){gl_Position=vec4(position,0.0,1.0);}'
-      : 'attribute vec2 position;\\nvoid main(){gl_Position=vec4(position,0.0,1.0);}';
+      ? '#version 300 es\nin vec2 position;\nvoid main(){gl_Position=vec4(position,0.0,1.0);}'
+      : 'attribute vec2 position;\nvoid main(){gl_Position=vec4(position,0.0,1.0);}';
     const fragmentSource = is2
-      ? '#version 300 es\\nprecision mediump float;\\nout vec4 outColor;\\nvoid main(){outColor=vec4(0.2,0.85,0.65,1.0);}'
-      : 'precision mediump float;\\nvoid main(){gl_FragColor=vec4(0.2,0.85,0.65,1.0);}';
+      ? '#version 300 es\nprecision mediump float;\nout vec4 outColor;\nvoid main(){outColor=vec4(0.2,0.85,0.65,1.0);}'
+      : 'precision mediump float;\nvoid main(){gl_FragColor=vec4(0.2,0.85,0.65,1.0);}';
     const compile = (type, source) => {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
@@ -245,7 +245,7 @@ async function boot() {
       try {
         renderer.render(testScene, testCamera);
         const gl = renderer.getContext();
-        testStatus.textContent = `THREE.JS TEST: ACTIVE\\nrenderer: ${gl.getParameter(gl.RENDERER) || 'unavailable'}\\nversion: ${gl.getParameter(gl.VERSION) || 'unavailable'}\\nwebgl2: ${renderer.capabilities.isWebGL2}\\ncontext lost: ${gl.isContextLost()}\\nsize: ${canvas.width}x${canvas.height}\\ndraw calls: ${renderer.info.render.calls}\\ntriangles: ${renderer.info.render.triangles}`;
+        testStatus.textContent = `THREE.JS TEST: ACTIVE\nrenderer: ${gl.getParameter(gl.RENDERER) || 'unavailable'}\nversion: ${gl.getParameter(gl.VERSION) || 'unavailable'}\nwebgl2: ${renderer.capabilities.isWebGL2}\ncontext lost: ${gl.isContextLost()}\nsize: ${canvas.width}x${canvas.height}\ndraw calls: ${renderer.info.render.calls}\ntriangles: ${renderer.info.render.triangles}`;
       } catch (err) {
         testStatus.textContent = `THREE.JS TEST ERROR: ${err?.message || String(err)}`;
       }
