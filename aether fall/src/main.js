@@ -28,18 +28,6 @@ const elStart = $('start');
 const elEnter = $('enter-btn');
 const elHud = $('hud');
 
-// Selected character (default = standard player)
-let selectedCharacter = 'default';
-
-// Character selection handler
-document.querySelectorAll('#char-selector .char-card').forEach(card => {
-  card.addEventListener('click', () => {
-    // Deselect previously selected
-    document.querySelectorAll('#char-selector .char-card.selected').forEach(c => c.classList.remove('selected'));
-    card.classList.add('selected');
-    selectedCharacter = card.dataset.character;
-  });
-});
 const elWeatherName = $('weather-name');
 const elWeatherBlurb = $('weather-blurb');
 const elAutoBtn = $('auto-btn');
