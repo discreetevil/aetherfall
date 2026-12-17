@@ -127,10 +127,16 @@ async function boot() {
       const testScene = new THREE.Scene();
       testScene.background = new THREE.Color(0x10243a);
       const testCamera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10);
-      testCamera.position.z = 3;
+      testCamera.position.set(0, 0, 3);
+      testCamera.lookAt(0, 0, 0);
+      testCamera.updateProjectionMatrix();
       const testMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x55d6c2 }));
       testScene.add(testMesh);
+      testRenderer.setClearColor(0x10243a, 1);
       const gl = testRenderer.getContext();
+      testRenderer.clear(true, true, true);
+      testRenderer.render(testScene, testCamera);
+      gl.finish();
       let lost = false;
       let renderCount = 0;
       let lastError = 'none';
@@ -157,6 +163,9 @@ async function boot() {
           'renderer: ' + (gl.getParameter(gl.RENDERER) || 'unavailable'),
           'webgl2: ' + testRenderer.capabilities.isWebGL2,
           'context lost: ' + gl.isContextLost(),
+          'scene children: ' + testScene.children.length,
+          'mesh visible: ' + testMesh.visible,
+          'camera position: ' + testCamera.position.toArray().join(','),
           'render calls attempted: ' + renderCount,
           'draw calls: ' + testRenderer.info.render.calls,
           'triangles: ' + testRenderer.info.render.triangles,
