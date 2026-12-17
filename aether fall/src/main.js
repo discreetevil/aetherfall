@@ -112,7 +112,7 @@ async function boot() {
     }) : undefined;
     renderer = new THREE.WebGLRenderer({
       canvas, context: webgl1Context, antialias: false,
-      powerPreference: 'low-power', failIfMajorPerformanceCaveat: false,
+      failIfMajorPerformanceCaveat: false,
     });
   } catch (err) {
     elLoadingText.textContent = 'WebGL could not be started in this browser. Enable hardware acceleration or try another browser.';
@@ -129,7 +129,8 @@ async function boot() {
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const gpuName = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   const isSoftwareGpu = /swiftshader|llvmpipe|software|microsoft basic/i.test(String(gpuName));
-  let quality = isSoftwareGpu ? 0.25 : (isMobile ? 0.42 : 1.0);
+  const supportsWebGL2 = renderer.capabilities.isWebGL2;
+  let quality = isSoftwareGpu ? 0.25 : (isMobile || !supportsWebGL2 ? 0.42 : 1.0);
   if (forcedQuality === 'low') quality = 0.25;
   if (forcedQuality === 'high') quality = 1.0;
   const low = quality < 0.75;
@@ -178,7 +179,7 @@ async function boot() {
       try {
         renderer.render(testScene, testCamera);
         const gl = renderer.getContext();
-        testStatus.textContent = `THREE.JS TEST: ACTIVE\\nrenderer: ${gl.getParameter(gl.RENDERER) || 'unavailable'}\\nversion: ${gl.getParameter(gl.VERSION) || 'unavailable'}\\ncontext lost: ${gl.isContextLost()}\\nsize: ${canvas.width}x${canvas.height}\\ndraw calls: ${renderer.info.render.calls}\\ntriangles: ${renderer.info.render.triangles}`;
+        testStatus.textContent = `THREE.JS TEST: ACTIVE\\nrenderer: ${gl.getParameter(gl.RENDERER) || 'unavailable'}\\nversion: ${gl.getParameter(gl.VERSION) || 'unavailable'}\\nwebgl2: ${renderer.capabilities.isWebGL2}\\ncontext lost: ${gl.isContextLost()}\\nsize: ${canvas.width}x${canvas.height}\\ndraw calls: ${renderer.info.render.calls}\\ntriangles: ${renderer.info.render.triangles}`;
       } catch (err) {
         testStatus.textContent = `THREE.JS TEST ERROR: ${err?.message || String(err)}`;
       }
