@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export function initRender(renderer) {
   if (!renderer) throw new TypeError('initRender requires a WebGLRenderer');
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMappingExposure = Math.max(0.1, renderer.toneMappingExposure || 1);
   return renderer;
