@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>AETHERFALL — THE BRIGHTWILD RUINS</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three/addons/",
+      "three/": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Aetherfall 3D world"></canvas>
+
+  <!-- Loading screen -->
+  <div id="loading" class="overlay">
+    <div class="loading-inner">
+      <div class="sigil big">
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 5"/>
+          <circle cx="60" cy="60" r="40" stroke="currentColor" stroke-width="1"/>
+          <path d="M60 22 L78 60 L60 98 L42 60 Z" stroke="currentColor" stroke-width="1.6" fill="rgba(127,227,224,0.10)"/>
+          <path d="M60 36 L70 60 L60 84 L50 60 Z" fill="currentColor" opacity="0.75"/>
+          <circle cx="60" cy="60" r="6" fill="#eafcff"/>
+        </svg>
+      </div>
+      <h1 class="loading-title">AETHERFALL</h1>
+      <p class="loading-sub">WAKING THE BRIGHTWILD</p>
+      <div class="loading-track"><div id="loading-bar"></div></div>
+      <p id="loading-text" class="loading-text">Summoning terrain…</p>
+    </div>
+  </div>
+
+  <!-- Start screen -->
+  <div id="start" class="overlay hidden">
+    <div class="start-panel">
+      <div class="start-crest">
+        <div class="sigil">
+          <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 5"/>
+            <circle cx="60" cy="60" r="40" stroke="currentColor" stroke-width="1"/>
+            <path d="M60 22 L78 60 L60 98 L42 60 Z" stroke="currentColor" stroke-width="1.6" fill="rgba(127,227,224,0.10)"/>
+            <path d="M60 36 L70 60 L60 84 L50 60 Z" fill="currentColor" opacity="0.75"/>
+            <circle cx="60" cy="60" r="6" fill="#eafcff"/>
+          </svg>
+        </div>
+      </div>
+      <p class="eyebrow">A CARTOONY THIRD-PERSON ADVENTURE ARENA</p>
+      <h1 class="title">AETHERFALL</h1>
+      <p class="subtitle">THE BRIGHTWILD RUINS</p>
+      <p class="lede">
+        A grand, colorful meadow of broken towers, glowing crystals, windy hills, and hidden
+        paths. Roam the Brightwild, climb the crown ruins, and call the weather down from the sky.
+      </p>
+      <div class="start-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div>
+        <div><kbd>Shift</kbd><span>Sprint</span></div>
+        <div><kbd>Space</kbd><span>Jump</span></div>
+        <div><kbd>Drag</kbd><span>Look around</span></div>
+        <div><kbd>Scroll</kbd><span>Zoom</span></div>
+        <div><kbd>1</kbd>–<kbd>5</kbd><span>Change weather</span></div>
+      </div>
+
+      <!-- Character selection grid -->
+      <div id="char-selector" class="char-selector">
+        <div class="char-selector-header">
+          <span>SELECT YOUR HERO</span>
+        </div>
+        <div class="char-selector-grid">
+          <div class="char-card" data-character="tank">
+            <div class="char-portrait tank"></div>
+            <div class="char-name">Boulder</div>
+            <div class="char-stats">HP: 225 | MP: 60</div>
+          </div>
+          <div class="char-card" data-character="hunter">
+            <div class="char-portrait hunter"></div>
+            <div class="char-name">Silas</div>
+            <div class="char-stats">HP: 160 | MP: 95</div>
+          </div>
+          <div class="char-card" data-character="assassin">
+            <div class="char-portrait assassin"></div>
+            <div class="char-name">Shadow</div>
+            <div class="char-stats">HP: 95 | MP: 85</div>
+          </div>
+          <div class="char-card" data-character="support">
+            <div class="char-portrait support"></div>
+            <div class="char-name">Lumina</div>
+            <div class="char-stats">HP: 135 | MP: 180</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="enter-btn" class="enter-btn">
+        <span>Enter the Brightwild</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="start-settings-btn" class="start-settings-btn">Settings</button>
+      <p class="start-note">Best experienced with sound on · Headphones recommended</p>
+    </div>
+  </div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <header class="brand">
+      <div class="sigil small">
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" stroke="currentColor" stroke-width="2" stroke-dasharray="4 6"/>
+          <path d="M60 20 L80 60 L60 100 L40 60 Z" stroke="currentColor" stroke-width="3" fill="rgba(127,227,224,0.12)"/>
+          <path d="M60 38 L69 60 L60 82 L51 60 Z" fill="currentColor" opacity="0.8"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AETHERFALL</h1>
+        <p>THE BRIGHTWILD RUINS</p>
+      </div>
+    </header>
+
+    <div class="top-right">
+      <button id="auto-btn" class="chip" title="Toggle automatic weather cycle (0)">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Auto cycle</span>
+      </button>
+      <button id="sound-btn" class="chip" title="Toggle sound (M)">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path class="sound-waves" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a7.8 7.8 0 0 1 0 11.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span id="sound-label">Sound on</span>
+      </button>
+      <button id="settings-btn" class="chip" title="Open settings">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5c-1.1 0-2-.9-2-2v-6.31c0-1.01.89-2 2-2h11.63l1.06-1.06a.996.996 0 0 1 1.42 1.42l-1.52 1.52C21.68 11.33 22 10.25 22 9v-6c0-1.1-.9-2-2-2h-2v6z" stroke="currentColor" stroke-width="1.5" fill="currentColor"/><path d="M9 5V3H7v2H5v6h2v2h4v-2H9z" stroke="currentColor" stroke-width="1.5" fill="currentColor"/></svg>
+      </button>
+    </div>
+
+    <div id="settings-panel" class="overlay hidden">
+      <div class="settings-panel-inner">
+        <h2>Settings</h2>
+        <button id="close-settings-btn" class="close-btn">×</button>
+        <div class="settings-section">
+          <h3>Controls</h3>
+          <div class="setting-row">
+            <span>Move Forward</span>
+            <input type="text" id="key-forward" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Move Backward</span>
+            <input type="text" id="key-backward" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Move Left</span>
+            <input type="text" id="key-left" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Move Right</span>
+            <input type="text" id="key-right" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Jump</span>
+            <input type="text" id="key-jump" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Sprint</span>
+            <input type="text" id="key-sprint" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Fireball</span>
+            <input type="text" id="key-fireball" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Ice Storm</span>
+            <input type="text" id="key-icestorm" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Heal</span>
+            <input type="text" id="key-heal" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Lightning</span>
+            <input type="text" id="key-lightning" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Wind Gust</span>
+            <input type="text" id="key-windgust" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Poison Cloud</span>
+            <input type="text" id="key-poisoncloud" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Earthquake</span>
+            <input type="text" id="key-earthquake" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Holy Light</span>
+            <input type="text" id="key-holylight" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Dark Shadow</span>
+            <input type="text" id="key-darkshadow" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Supa Nova</span>
+            <input type="text" id="key-supanova" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Explosion Reference</span>
+            <input type="text" id="key-explosionreference" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Destructive Laser</span>
+            <input type="text" id="key-destructivelaser" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Spirit Bomb</span>
+            <input type="text" id="key-spiritbomb" class="key-input" readonly>
+          </div>
+          <div class="setting-row">
+            <span>Spell: Nova Burst</span>
+            <input type="text" id="key-novaburst" class="key-input" readonly>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3>Gameplay</h3>
+          <div class="setting-row">
+            <label><input type="checkbox" id="show-hints" checked> Show control hints</label>
+          </div>
+          <div class="setting-row">
+            <label><input type="checkbox" id="show-weather-dock" > Show weather dock</label>
+          </div>
+          <div class="setting-row">
+            <label>
+              <input type="checkbox" id="touch-controls-toggle" ${isMobile ? 'checked' : ''}>
+                Touch controls
+            </label>
+          </div>
+          <div class="setting-row">
+            <span>Joystick Sensitivity</span>
+            <input type="range" id="joy-sensitivity" min="0.5" max="2" step="0.1" value="1">
+          </div>
+        </div>
+        <button id="save-settings-btn" class="save-btn">Save Settings</button>
+      </div>
+    </div>
+
+    <!-- Controls hint removed — now only shown in Settings panel -->
+
+    <!-- Settings-triggered weather control will be injected by main.js;
+         legacy weather dock removed to declutter UI -->
+
+    <div class="location-card">
+      <span class="pin"></span>
+      <div>
+        <strong>Brightwild Crown Ruins</strong>
+        <span>Meadow of the Old Kingdom</span>
+      </div>
+    </div>
+
+    <!-- Touch controls (mobile virtual joystick + button panel) -->
+    <div id="touch-controls" class="touch-overlay hidden">
+      <!-- Left joystick -->
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-thumb" class="joystick-thumb"></div>
+      </div>
+      <!-- Right button panel -->
+      <div id="button-panel" class="button-panel">
+        <button id="btn-jump" class="touch-btn" aria-label="Jump">J</button>
+        <button id="btn-sprint" class="touch-btn" aria-label="Sprint">S</button>
+        <div class="spell-buttons">
+          <!-- 9 spell buttons in 3 rows -->
+          <button id="spell-fireball" class="touch-spell" data-spell="fireball" aria-label="Fireball">F</button>
+          <button id="spell-icestorm" class="touch-spell" data-spell="icestorm" aria-label="Ice Storm">R</button>
+          <button id="spell-heal" class="touch-spell" data-spell="heal" aria-label="Heal">F</button>
+          <button id="spell-lightning" class="touch-spell" data-spell="lightning" aria-label="Lightning">C</button>
+          <button id="spell-windgust" class="touch-spell" data-spell="wind_gust" aria-label="Wind Gust">V</button>
+          <button id="spell-poisoncloud" class="touch-spell" data-spell="poison_cloud" aria-label="Poison Cloud">X</button>
+          <button id="spell-earthquake" class="touch-spell" data-spell="earthquake" aria-label="Earthquake">Z</button>
+          <button id="spell-holylight" class="touch-spell" data-spell="holy_light" aria-label="Holy Light">G</button>
+          <button id="spell-darkshadow" class="touch-spell" data-spell="dark_shadow" aria-label="Dark Shadow">H</button>
+          <button id="spell-supanova" class="touch-spell" data-spell="supa_nova" aria-label="Supa Nova">E</button>
+          <button id="spell-explosionreference" class="touch-spell" data-spell="explosion_reference" aria-label="Explosion Reference">T</button>
+          <button id="spell-destructivelaser" class="touch-spell" data-spell="destructive_laser" aria-label="Destructive Laser">Y</button>
+          <button id="spell-spiritbomb" class="touch-spell" data-spell="spirit_bomb" aria-label="Spirit Bomb">U</button>
+          <button id="spell-novaburst" class="touch-spell" data-spell="nova_burst" aria-label="Nova Burst">I</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
