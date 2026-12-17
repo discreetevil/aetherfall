@@ -129,6 +129,13 @@ const fragmentShader = /* glsl */ `
 
 export class SkySystem {
   constructor(scene, quality = 1) {
+    this.simple = quality < 0.75;
+    if (this.simple) {
+      this.background = new THREE.Color(0x9bc8e8);
+      scene.background = this.background;
+      this.mesh = null;
+      return;
+    }
     this.uniforms = {
       uTime: { value: 0 },
       uSunDir: { value: sunDirection(-35, 42) },
@@ -164,10 +171,14 @@ export class SkySystem {
   }
 
   follow(camera) {
-    this.mesh.position.copy(camera.position);
+    if (this.mesh) this.mesh.position.copy(camera.position);
   }
 
   update(time, params) {
+    if (this.simple) {
+      this.background.copy(params.horizon).lerp(params.zenith, 0.28);
+      return;
+    }
     const u = this.uniforms;
     u.uTime.value = time;
     this.sunDir.copy(params.sunDir);
