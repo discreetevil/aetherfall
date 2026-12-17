@@ -121,12 +121,12 @@ async function boot() {
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const gpuName = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   const isSoftwareGpu = /swiftshader|llvmpipe|software|microsoft basic/i.test(String(gpuName));
-  let quality = (isSoftwareGpu || isMobile) ? 0.42 : 1.0;
-  if (forcedQuality === 'low') quality = 0.42;
+  let quality = isSoftwareGpu ? 0.25 : (isMobile ? 0.42 : 1.0);
+  if (forcedQuality === 'low') quality = 0.25;
   if (forcedQuality === 'high') quality = 1.0;
   const low = quality < 0.75;
 
-  const pixelRatio = low ? 1 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
+  const pixelRatio = low ? (isSoftwareGpu ? 0.7 : 0.85) : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 
@@ -141,8 +141,9 @@ async function boot() {
   } else {
     initRender(renderer, scene, camera);
   }
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
 
-  const sky = new SkySystem(scene);
+  const sky = new SkySystem(scene, quality);
 
   const hemi = new THREE.HemisphereLight(0xcff4ff, 0x7a8a4a, 1.45);
   scene.add(hemi);
@@ -175,14 +176,15 @@ async function boot() {
   const leafTexture = makeLeafTexture();
   const glowTexture = makeGlowTexture();
 
-  const terrain = createTerrain(scene, groundTexture);
+  const terrain = createTerrain(scene, groundTexture, quality);
 
   const windUniforms = {
     uTime: { value: 0 },
     uWind: { value: 0.22 },
     uWindDir: { value: new THREE.Vector2(0.82, 0.38) },
   };
-  const grass = createGrass(scene, windUniforms, Math.round(9500 * quality));
+  const grassCount = low ? 900 : Math.round(9500 * quality);
+  const grass = createGrass(scene, windUniforms, grassCount);
 
   // ---- audio -------------------------------------------------------------
   const audio = new GameAudio();
@@ -370,8 +372,8 @@ async function boot() {
   // ---- weather & player --------------------------------------------------
   const weather = new WeatherSystem(scene, {
     audio, getHeight, leafTexture,
-    rainCount: Math.round(4200 * Math.max(0.5, quality)),
-    leafCount: Math.round(420 * Math.max(0.5, quality)),
+    rainCount: low ? 600 : Math.round(4200 * quality),
+    leafCount: low ? 90 : Math.round(420 * quality),
     initial: initialWeather,
   });
   weather.setMode(initialWeather, true);
