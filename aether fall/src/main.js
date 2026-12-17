@@ -146,6 +146,8 @@ async function boot() {
   // Isolated renderer diagnostic: bypasses all game systems and renders one
   // primitive so WebGL/Three.js stability can be separated from scene load.
   if (params.has('test')) {
+    const loadingOverlay = document.querySelector('#loading-overlay');
+    if (loadingOverlay) loadingOverlay.classList.add('hidden');
     const testScene = new THREE.Scene();
     testScene.background = new THREE.Color(0x10243a);
     const testCamera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10);
@@ -168,7 +170,7 @@ async function boot() {
       try {
         renderer.render(testScene, testCamera);
         const gl = renderer.getContext();
-        testStatus.textContent = `THREE.JS TEST: ACTIVE\\nrenderer: ${gl.getParameter(gl.RENDERER)}\\nsize: ${canvas.width}x${canvas.height}\\ndraw calls: ${renderer.info.render.calls}\\ntriangles: ${renderer.info.render.triangles}`;
+        testStatus.textContent = `THREE.JS TEST: ACTIVE\\nrenderer: ${gl.getParameter(gl.RENDERER) || 'unavailable'}\\nversion: ${gl.getParameter(gl.VERSION) || 'unavailable'}\\ncontext lost: ${gl.isContextLost()}\\nsize: ${canvas.width}x${canvas.height}\\ndraw calls: ${renderer.info.render.calls}\\ntriangles: ${renderer.info.render.triangles}`;
       } catch (err) {
         testStatus.textContent = `THREE.JS TEST ERROR: ${err?.message || String(err)}`;
       }
