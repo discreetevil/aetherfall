@@ -107,7 +107,7 @@ async function boot() {
   try {
     const useWebGL1 = params.has('webgl1') || params.get('quality') === 'low';
     const webgl1Context = useWebGL1 ? canvas.getContext('webgl', {
-      alpha: false, antialias: false, powerPreference: 'low-power',
+      alpha: false, antialias: false,
       failIfMajorPerformanceCaveat: false,
     }) : undefined;
     renderer = new THREE.WebGLRenderer({
