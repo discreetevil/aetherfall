@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { Assassin } from './assassin.js';
 
 const _fwd = new THREE.Vector3();
 const _right = new THREE.Vector3();
@@ -365,7 +364,7 @@ export class CharacterPersonality {
   _updateIdleAnimations(dt, time) {
     if (!this.character) return;
 
-    const P = this.character.parts;
+    const P = this.character.parts || {};
     const isGrounded = this.character.onGround;
     const speed = this.character.speed;
 
@@ -521,7 +520,7 @@ export class EnhancedPlayer {
    */
   update(dt, time) {
     // Update base character movement
-    this.character.update(dt, time, this.character.root.rotation.y ?? 0);
+    this.character.update(dt, time, this.character.root?.rotation?.y ?? this.character.heading ?? 0);
 
     // Update personality behaviors (expressions, tail, emotes)
     this.personality.update(dt, time);
@@ -530,7 +529,7 @@ export class EnhancedPlayer {
     this._syncTail();
 
     // Sync head expressions
-    this._syncExpressions();
+    this._syncExpressions(time);
   }
 
   _syncTail() {
@@ -565,7 +564,7 @@ export class EnhancedPlayer {
     }
   }
 
-  _syncExpressions() {
+  _syncExpressions(time = 0) {
     if (!this.character || !this.character.parts?.head) return;
 
     const P = this.character.parts;
@@ -623,4 +622,3 @@ export class EnhancedPlayer {
  * HP: 80-110 (glass cannon), MP: 70-100 (ability fuel).
  * Designed for Zooba-style cartoon aesthetics with Monster Legends influence.
  */
-export { Assassin } from './assassin.js';
