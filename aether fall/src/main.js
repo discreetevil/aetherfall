@@ -183,7 +183,7 @@ async function boot() {
     uWind: { value: 0.22 },
     uWindDir: { value: new THREE.Vector2(0.82, 0.38) },
   };
-  const grassCount = low ? 900 : Math.round(9500 * quality);
+  const grassCount = low ? 300 : Math.round(9500 * quality);
   const grass = createGrass(scene, windUniforms, grassCount);
 
   // ---- audio -------------------------------------------------------------
@@ -372,8 +372,8 @@ async function boot() {
   // ---- weather & player --------------------------------------------------
   const weather = new WeatherSystem(scene, {
     audio, getHeight, leafTexture,
-    rainCount: low ? 600 : Math.round(4200 * quality),
-    leafCount: low ? 90 : Math.round(420 * quality),
+    rainCount: low ? 150 : Math.round(4200 * quality),
+    leafCount: low ? 30 : Math.round(420 * quality),
     initial: initialWeather,
   });
   weather.setMode(initialWeather, true);
@@ -1119,7 +1119,7 @@ async function boot() {
 
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
-    reportFrameError('WebGL context lost', new Error('The graphics context was lost.'));
+    reportFrameError('WebGL context lost', new Error(event.statusMessage || 'The graphics context was lost.'));
   });
   canvas.addEventListener('webglcontextrestored', () => {
     lastFrameError = 'WebGL context restored';
@@ -1186,7 +1186,7 @@ async function boot() {
       const size = new THREE.Vector2();
       renderer.getSize(size);
       debugPanel.textContent = [
-        `AETHERFALL DEBUG | started=${started}`,
+        `AETHERFALL DEBUG | started=${started} | quality=${quality.toFixed(2)} | low=${low}`,
         `scene children: ${scene.children.length}`,
         `camera: ${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)}`,
         `canvas: ${renderer.domElement.width}x${renderer.domElement.height} | viewport: ${size.x}x${size.y}`,
