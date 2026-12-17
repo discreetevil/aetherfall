@@ -102,8 +102,10 @@ async function boot() {
   const forcedQuality = params.get('quality');
   const initialWeather = PRESETS[params.get('weather')] ? params.get('weather') : 'sunshine';
 
-  // Isolated Three.js diagnostic on a fresh canvas, before the game renderer exists.
+  // Isolated Three.js diagnostic on a fresh canvas, before game initialization.
   if (params.has('threetest')) {
+    $('loading')?.classList.add('hidden');
+    $('start')?.classList.add('hidden');
     const testCanvas = document.createElement('canvas');
     Object.assign(testCanvas.style, {
       position: 'fixed', inset: '0', width: '100vw', height: '100vh',
@@ -125,24 +127,41 @@ async function boot() {
       testScene.background = new THREE.Color(0x10243a);
       const testCamera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10);
       testCamera.position.z = 3;
-      testScene.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x55d6c2 })));
+      const testMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x55d6c2 }));
+      testScene.add(testMesh);
+      const gl = testRenderer.getContext();
       let lost = false;
+      let renderCount = 0;
+      let lastError = 'none';
       testCanvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
         lost = true;
       });
       function drawTest() {
         requestAnimationFrame(drawTest);
-        if (!lost) testRenderer.render(testScene, testCamera);
-        const gl = testRenderer.getContext();
+        if (!lost) {
+          try {
+            testMesh.rotation.y += 0.008;
+            testRenderer.render(testScene, testCamera);
+            renderCount++;
+          } catch (err) {
+            lastError = err?.stack || err?.message || String(err);
+          }
+        }
+        const pixel = new Uint8Array(4);
+        if (!gl.isContextLost()) gl.readPixels(Math.floor(testCanvas.width / 2), Math.floor(testCanvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
         panel.textContent = [
           'FRESH CANVAS THREE.JS TEST',
           'version: ' + (gl.getParameter(gl.VERSION) || 'unavailable'),
           'renderer: ' + (gl.getParameter(gl.RENDERER) || 'unavailable'),
           'webgl2: ' + testRenderer.capabilities.isWebGL2,
           'context lost: ' + gl.isContextLost(),
+          'render calls attempted: ' + renderCount,
           'draw calls: ' + testRenderer.info.render.calls,
           'triangles: ' + testRenderer.info.render.triangles,
+          'center pixel: ' + Array.from(pixel).join(','),
+          'GL error: 0x' + gl.getError().toString(16),
+          'last error: ' + lastError,
         ].join(String.fromCharCode(10));
       }
       drawTest();
