@@ -1,0 +1,29 @@
+name: Build Aetherfall
+
+on:
+  pull_request:
+    paths:
+      - "aether fall/**"
+      - ".github/workflows/build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "aether fall/**"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: aether fall
+        run: npm install
+      - name: Build production bundle
+        working-directory: aether fall
+        run: npm run build
