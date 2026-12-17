@@ -394,9 +394,9 @@ function clamp01(v) {
   return Math.min(1, Math.max(0, v));
 }
 
-export function createTerrain(scene, detailTexture) {
+export function createTerrain(scene, detailTexture, quality = 1) {
   const size = WORLD.size;
-  const segs = 168;
+  const segs = quality < 0.75 ? 112 : 168;
   const step = size / segs;
   const half = size / 2;
   const verts = (segs + 1) * (segs + 1);
