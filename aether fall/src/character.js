@@ -45,9 +45,21 @@ export class Player {
 
     // World-space position (consumed by camera, weather, sun and spell casts)
     this.position = new THREE.Vector3();
+    const initialGround = typeof this.getHeight === 'function' ? (this.getHeight(0, 0) || 0) : 0;
+    this.position.set(0, initialGround + 0.5, 0);
 
-    // Three.js root reference (set externally after GLB load)
-    this.root = null;
+    // Attach the loaded GLB scene to the world. The previous implementation
+    // stored the model but never added it to the Three.js scene graph.
+    this.root = characterScene || new THREE.Group();
+    this.root.name = this.root.name || 'PlayerCharacter';
+    this.root.position.copy(this.position);
+    this.root.rotation.y = this.heading;
+    this.root.traverse((object) => {
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+    });
+    this.scene.add(this.root);
 
     // Event listeners
     window.addEventListener('keydown', (e) => {
