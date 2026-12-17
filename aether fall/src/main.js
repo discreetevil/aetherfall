@@ -202,11 +202,11 @@ async function boot() {
   try {
     [ruinsGltf, natureGltf, charGltf] = await Promise.all([
       loadModel('/assets/ruins.glb', 0.55),
-      loadModel('/assets/nature.glb', 0.78),
-      loadModel('/assets/character.glb', 0.92),
+      loadModel('/assets/tree.glb', 0.78),
+      loadModel('/assets/assassin.glb', 0.92),
     ]);
   } catch (err) {
-    elLoadingText.textContent = 'Failed to load 3D assets. Run the asset build script and refresh.';
+    elLoadingText.textContent = 'Unable to load the world models (ruins.glb, tree.glb, assassin.glb). Check that the files exist in public/assets and refresh.';
     console.error(err);
     return;
   }
