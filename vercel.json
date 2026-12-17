@@ -1,7 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "installCommand": "cd \"aether fall\" && npm install",
-  "buildCommand": "cd \"aether fall\" && npm run build",
-  "outputDirectory": "aether fall/dist"
-}
