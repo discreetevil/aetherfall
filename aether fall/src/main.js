@@ -123,6 +123,7 @@ async function boot() {
     try {
       const testRenderer = new THREE.WebGLRenderer({ canvas: testCanvas, antialias: false });
       testRenderer.setSize(window.innerWidth, window.innerHeight, false);
+      testRenderer.info.autoReset = false;
       const testScene = new THREE.Scene();
       testScene.background = new THREE.Color(0x10243a);
       const testCamera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10);
@@ -173,6 +174,9 @@ async function boot() {
 
   // Isolated raw WebGL diagnostic: distinguishes browser GPU support from Three.js.
   if (params.has('rawtest')) {
+    $('loading')?.classList.add('hidden');
+    $('start')?.classList.add('hidden');
+    $('hud')?.classList.add('hidden');
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
       || canvas.getContext('webgl', { alpha: false, antialias: false });
     const panel = document.createElement('pre');
@@ -218,12 +222,15 @@ async function boot() {
       gl.clearColor(0.05, 0.12, 0.2, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const pixel = new Uint8Array(4);
+      gl.readPixels(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
       const details = [
         'RAW WEBGL: ACTIVE',
         'version: ' + gl.getParameter(gl.VERSION),
         'renderer: ' + gl.getParameter(gl.RENDERER),
         'webgl2: ' + is2,
         'context lost: ' + gl.isContextLost(),
+        'center pixel: ' + Array.from(pixel).join(','),
         'draw error: 0x' + gl.getError().toString(16),
       ];
       panel.textContent = details.join(String.fromCharCode(10));
