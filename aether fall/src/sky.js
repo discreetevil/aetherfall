@@ -33,6 +33,7 @@ const fragmentShader = /* glsl */ `
   uniform float uSunDisc;
   uniform float uFlash;
   uniform float uStorm;
+  uniform int uOctaves;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -56,6 +57,7 @@ const fragmentShader = /* glsl */ `
     float amp = 0.5;
     mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
     for (int i = 0; i < 5; i++) {
+      if (i >= uOctaves) break;
       sum += amp * noise2(p);
       p = rot * p * 2.03 + vec2(13.7, 7.1);
       amp *= 0.5;
@@ -126,7 +128,7 @@ const fragmentShader = /* glsl */ `
 `;
 
 export class SkySystem {
-  constructor(scene) {
+  constructor(scene, quality = 1) {
     this.uniforms = {
       uTime: { value: 0 },
       uSunDir: { value: sunDirection(-35, 42) },
