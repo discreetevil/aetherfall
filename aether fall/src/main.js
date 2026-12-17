@@ -105,7 +105,7 @@ async function boot() {
   // ---- renderer ----------------------------------------------------------
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
   } catch (err) {
     elLoadingText.textContent = 'WebGL could not be started in this browser. Enable hardware acceleration or try another browser.';
     console.error(err);
@@ -1097,7 +1097,33 @@ async function boot() {
   let lastFrameError = 'none';
   let lastDebugUpdate = 0;
   let debugPanel = null;
+  let rawProbeStatus = 'not-created';
+  let rawProbeRenderer = 'unknown';
   if (debugMode) {
+    const probeCanvas = document.createElement('canvas');
+    probeCanvas.width = 64;
+    probeCanvas.height = 64;
+    Object.assign(probeCanvas.style, {
+      position: 'fixed', right: '12px', bottom: '12px', width: '64px', height: '64px',
+      zIndex: '9999', border: '1px solid rgba(143,233,230,.7)', borderRadius: '6px',
+    });
+    document.body.appendChild(probeCanvas);
+    const probeGl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+    if (probeGl) {
+      rawProbeStatus = 'active';
+      rawProbeRenderer = String(probeGl.getParameter(probeGl.RENDERER));
+      probeGl.clearColor(0.08, 0.35, 0.55, 1);
+      probeGl.clear(probeGl.COLOR_BUFFER_BIT);
+      probeCanvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        rawProbeStatus = 'lost';
+      });
+      probeCanvas.addEventListener('webglcontextrestored', () => {
+        rawProbeStatus = 'restored';
+      });
+    } else {
+      rawProbeStatus = 'unavailable';
+    }
     debugPanel = document.createElement('pre');
     debugPanel.id = 'aether-debug';
     Object.assign(debugPanel.style, {
@@ -1192,6 +1218,7 @@ async function boot() {
         `canvas: ${renderer.domElement.width}x${renderer.domElement.height} | viewport: ${size.x}x${size.y}`,
         `draw calls: ${renderer.info.render.calls} | triangles: ${renderer.info.render.triangles}`,
         `context lost: ${gl.isContextLost()} | GL error: 0x${gl.getError().toString(16)}`,
+        `renderer: ${gl.getParameter(gl.RENDERER)} | raw probe: ${rawProbeStatus} (${rawProbeRenderer})`,
         `last frame error: ${lastFrameError}`,
       ].join(String.fromCharCode(10));
     }
