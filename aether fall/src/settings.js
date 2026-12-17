@@ -1,7 +1,7 @@
 /**
  * Aetherfall — editable control & settings config
  * 
- * This module owns its own file. Do NOT edit public/src/skills.js or public/src/audio.js.
+ * This module owns its own file. Keep gameplay modules in src/skills.js and src/audio.js.
  */
 
 // Default config — persisted to localStorage under 'aetherfall-settings'

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { Assassin } from './assassin.js';
 
 const _fwd = new THREE.Vector3();
 const _right = new THREE.Vector3();
@@ -68,7 +67,7 @@ export class Player {
   resetTo(x, z, heading = Math.PI) {
     this.position.set(x, this.getHeight(x, z) || 0, z);
     this.heading = heading;
-    this.root.rotation.y = this.heading;
+    if (this.root) this.root.rotation.y = this.heading;
     this.jumpQueued = false;
     this.verticalVel = 0;
     this.speed = 0;
@@ -120,24 +119,31 @@ export class Player {
     this.velocity.x *= Math.pow(FRICTION, dt * 60);
     this.velocity.z *= Math.pow(FRICTION, dt * 60);
 
-    // Update position
-    const h = this.getHeight(this.position.x + this.velocity.x * dt, this.position.z + this.velocity.z * dt) || 0;
-    const newY = this.position.y + (h - this.position.y) * 0.1;
+    // Horizontal movement follows the terrain; vertical movement is simulated separately.
     this.position.x += this.velocity.x * dt;
-    this.position.y = newY;
     this.position.z += this.velocity.z * dt;
-
-    // Ground check with epsilon for stable landing
     const groundY = this.getHeight(this.position.x, this.position.z) || 0;
-    const epsilon = 0.05; // reduced jitter
-    if (this.position.y < groundY + 1 + epsilon) {
-      this.position.y = groundY + 0.5;
+    const floorY = groundY + 0.5;
+
+    // Consume a queued jump only while grounded.
+    if (this.jumpQueued && this.onGround) {
+      this.velocity.y = 7.2;
+      this.onGround = false;
+    }
+    this.jumpQueued = false;
+
+    if (!this.onGround) {
+      this.velocity.y -= 18 * dt;
+      this.position.y += this.velocity.y * dt;
+    } else {
+      this.position.y = floorY;
+    }
+
+    // Stable landing against the sampled terrain height.
+    if (this.position.y <= floorY) {
+      this.position.y = floorY;
       this.velocity.y = 0;
       this.onGround = true;
-      this.jumpQueued = false;
-    } else {
-      this.velocity.y -= 4.9 * dt; // gravity (already time-independent)
-      this.onGround = false;
     }
 
     // Sprint if Shift held and ON GROUND (more predictable)
@@ -365,7 +371,7 @@ export class CharacterPersonality {
   _updateIdleAnimations(dt, time) {
     if (!this.character) return;
 
-    const P = this.character.parts;
+    const P = this.character.parts || {};
     const isGrounded = this.character.onGround;
     const speed = this.character.speed;
 
@@ -521,7 +527,7 @@ export class EnhancedPlayer {
    */
   update(dt, time) {
     // Update base character movement
-    this.character.update(dt, time, this.character.root.rotation.y ?? 0);
+    this.character.update(dt, time, this.character.root?.rotation?.y ?? this.character.heading ?? 0);
 
     // Update personality behaviors (expressions, tail, emotes)
     this.personality.update(dt, time);
@@ -530,7 +536,7 @@ export class EnhancedPlayer {
     this._syncTail();
 
     // Sync head expressions
-    this._syncExpressions();
+    this._syncExpressions(time);
   }
 
   _syncTail() {
@@ -565,7 +571,7 @@ export class EnhancedPlayer {
     }
   }
 
-  _syncExpressions() {
+  _syncExpressions(time = 0) {
     if (!this.character || !this.character.parts?.head) return;
 
     const P = this.character.parts;
@@ -623,4 +629,3 @@ export class EnhancedPlayer {
  * HP: 80-110 (glass cannon), MP: 70-100 (ability fuel).
  * Designed for Zooba-style cartoon aesthetics with Monster Legends influence.
  */
-export { Assassin } from './assassin.js';
