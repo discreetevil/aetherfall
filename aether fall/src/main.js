@@ -102,6 +102,56 @@ async function boot() {
   const forcedQuality = params.get('quality');
   const initialWeather = PRESETS[params.get('weather')] ? params.get('weather') : 'sunshine';
 
+  // Isolated Three.js diagnostic on a fresh canvas, before the game renderer exists.
+  if (params.has('threetest')) {
+    const testCanvas = document.createElement('canvas');
+    Object.assign(testCanvas.style, {
+      position: 'fixed', inset: '0', width: '100vw', height: '100vh',
+      zIndex: '1', display: 'block',
+    });
+    document.body.appendChild(testCanvas);
+    const panel = document.createElement('pre');
+    Object.assign(panel.style, {
+      position: 'fixed', left: '16px', top: '16px', zIndex: '9999',
+      padding: '12px 14px', color: '#fff', background: 'rgba(0,0,0,.82)',
+      border: '1px solid #55d6c2', borderRadius: '8px',
+      font: '13px/1.5 ui-monospace, monospace',
+    });
+    document.body.appendChild(panel);
+    try {
+      const testRenderer = new THREE.WebGLRenderer({ canvas: testCanvas, antialias: false });
+      testRenderer.setSize(window.innerWidth, window.innerHeight, false);
+      const testScene = new THREE.Scene();
+      testScene.background = new THREE.Color(0x10243a);
+      const testCamera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10);
+      testCamera.position.z = 3;
+      testScene.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x55d6c2 })));
+      let lost = false;
+      testCanvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        lost = true;
+      });
+      function drawTest() {
+        requestAnimationFrame(drawTest);
+        if (!lost) testRenderer.render(testScene, testCamera);
+        const gl = testRenderer.getContext();
+        panel.textContent = [
+          'FRESH CANVAS THREE.JS TEST',
+          'version: ' + (gl.getParameter(gl.VERSION) || 'unavailable'),
+          'renderer: ' + (gl.getParameter(gl.RENDERER) || 'unavailable'),
+          'webgl2: ' + testRenderer.capabilities.isWebGL2,
+          'context lost: ' + gl.isContextLost(),
+          'draw calls: ' + testRenderer.info.render.calls,
+          'triangles: ' + testRenderer.info.render.triangles,
+        ].join(String.fromCharCode(10));
+      }
+      drawTest();
+    } catch (err) {
+      panel.textContent = 'THREE.JS TEST ERROR: ' + (err?.stack || err?.message || String(err));
+    }
+    return;
+  }
+
   // Isolated raw WebGL diagnostic: distinguishes browser GPU support from Three.js.
   if (params.has('rawtest')) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
