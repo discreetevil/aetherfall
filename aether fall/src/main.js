@@ -143,6 +143,40 @@ async function boot() {
   }
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 
+  // Isolated renderer diagnostic: bypasses all game systems and renders one
+  // primitive so WebGL/Three.js stability can be separated from scene load.
+  if (params.has('test')) {
+    const testScene = new THREE.Scene();
+    testScene.background = new THREE.Color(0x10243a);
+    const testCamera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10);
+    testCamera.position.set(0, 0, 3);
+    testScene.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshNormalMaterial()));
+    const testStatus = document.createElement('div');
+    Object.assign(testStatus.style, {
+      position: 'fixed', left: '16px', top: '16px', zIndex: '9999',
+      padding: '12px 14px', color: '#fff', background: 'rgba(0,0,0,.8)',
+      border: '1px solid #55d6c2', borderRadius: '8px',
+      font: '13px/1.5 ui-monospace, monospace',
+    });
+    document.body.appendChild(testStatus);
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      testStatus.textContent = 'THREE.JS TEST: CONTEXT LOST';
+    });
+    function testLoop() {
+      requestAnimationFrame(testLoop);
+      try {
+        renderer.render(testScene, testCamera);
+        const gl = renderer.getContext();
+        testStatus.textContent = `THREE.JS TEST: ACTIVE\\nrenderer: ${gl.getParameter(gl.RENDERER)}\\nsize: ${canvas.width}x${canvas.height}\\ndraw calls: ${renderer.info.render.calls}\\ntriangles: ${renderer.info.render.triangles}`;
+      } catch (err) {
+        testStatus.textContent = `THREE.JS TEST ERROR: ${err?.message || String(err)}`;
+      }
+    }
+    testLoop();
+    return;
+  }
+
   const sky = new SkySystem(scene, quality);
 
   const hemi = new THREE.HemisphereLight(0xcff4ff, 0x7a8a4a, 1.45);
