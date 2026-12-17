@@ -1191,7 +1191,7 @@ async function boot() {
         `draw calls: ${renderer.info.render.calls} | triangles: ${renderer.info.render.triangles}`,
         `context lost: ${gl.isContextLost()} | GL error: 0x${gl.getError().toString(16)}`,
         `last frame error: ${lastFrameError}`,
-      ].join('\\n');
+      ].join(String.fromCharCode(10));
     }
   }
 
