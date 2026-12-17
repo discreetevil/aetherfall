@@ -13,7 +13,6 @@ export function initRender(renderer) {
 export function initLowTier(renderer) {
   if (!renderer) throw new TypeError('initLowTier requires a WebGLRenderer');
   renderer.shadowMap.enabled = false;
-  renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMappingExposure = Math.min(1, renderer.toneMappingExposure || 1);
   return renderer;
