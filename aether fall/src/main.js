@@ -1091,6 +1091,38 @@ async function boot() {
     terrain.material.color.setScalar(1 - 0.16 * p.wetness);
   }
 
+  const debugMode = params.has('debug');
+  let lastFrameError = 'none';
+  let lastDebugUpdate = 0;
+  let debugPanel = null;
+  if (debugMode) {
+    debugPanel = document.createElement('pre');
+    debugPanel.id = 'aether-debug';
+    Object.assign(debugPanel.style, {
+      position: 'fixed', left: '12px', bottom: '12px', zIndex: '9999',
+      maxWidth: 'min(680px, calc(100vw - 24px))', maxHeight: '40vh',
+      overflow: 'auto', margin: '0', padding: '10px 12px',
+      color: '#d9f7ff', background: 'rgba(0,0,0,.82)',
+      border: '1px solid rgba(143,233,230,.45)', borderRadius: '8px',
+      font: '12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace',
+      whiteSpace: 'pre-wrap', pointerEvents: 'none',
+    });
+    document.body.appendChild(debugPanel);
+  }
+
+  function reportFrameError(stage, err) {
+    lastFrameError = `${stage}: ${err?.stack || err?.message || String(err)}`;
+    console.error('Aetherfall frame error:', stage, err);
+  }
+
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    reportFrameError('WebGL context lost', new Error('The graphics context was lost.'));
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lastFrameError = 'WebGL context restored';
+  });
+
   function animate() {
     requestAnimationFrame(animate);
     const now = performance.now();
@@ -1098,55 +1130,68 @@ async function boot() {
     lastFrame = now;
     time += dt;
 
-    if (!started) {
-      // slow attract-mode drift around the character
-      camCtrl.yaw = Math.sin(time * 0.13) * 0.34;
-      camCtrl.pitch = 0.17 + Math.sin(time * 0.09) * 0.03;
-    }
-
-    player.update(dt, time, camCtrl.yaw);
-    camCtrl.update(dt, player, getHeight);
-
-    const p = weather.update(dt, time, camera, player.position);
-
-    if (started && autoEnabled) {
-      nextCycle -= dt;
-      if (nextCycle <= 0) {
-        nextCycle = CYCLE_SECONDS;
-        cycleWeather();
+    // Keep simulation failures from preventing the renderer from drawing.
+    try {
+      if (!started) {
+        camCtrl.yaw = Math.sin(time * 0.13) * 0.34;
+        camCtrl.pitch = 0.17 + Math.sin(time * 0.09) * 0.03;
       }
+
+      player.update(dt, time, camCtrl.yaw);
+      camCtrl.update(dt, player, getHeight);
+
+      const p = weather.update(dt, time, camera, player.position);
+
+      if (started && autoEnabled) {
+        nextCycle -= dt;
+        if (nextCycle <= 0) {
+          nextCycle = CYCLE_SECONDS;
+          cycleWeather();
+        }
+      }
+
+      applyWeatherVisuals(p);
+      world.update(dt, time, p);
+      ring.position.y = getGroundHeight(0, -22) + 0.08;
+      ring.material.opacity = 0.05 + (0.03 + Math.sin(time * 0.8) * 0.02);
+      dust.update(dt, p.wetness);
+      skillManager.update(dt);
+      audio.update(p, time);
+    } catch (err) {
+      reportFrameError('Simulation update failed', err);
     }
 
-    applyWeatherVisuals(p);
-    world.update(dt, time, p);
-    ring.position.y = getGroundHeight(0,-22) + 0.08;
-    ring.material.opacity = 0.05 + (0.03 + Math.sin(time*0.8)*0.02);
-    dust.update(dt, p.wetness);
-    skillManager.update(dt);
-    audio.update(p, time);
-
-    renderer.render(scene, camera);
+    // Render independently so a gameplay-system exception cannot leave a blank canvas.
+    try {
+      renderer.render(scene, camera);
+    } catch (err) {
+      reportFrameError('Renderer failed', err);
+    }
 
     frames++;
     fpsTime += dt;
     if (fpsTime > 1) {
       const currentFPS = frames / fpsTime;
-      // Display FPS in console for debugging
-      if (console && console.info) {
-        console.info(`Aetherfall FPS: ${currentFPS.toFixed(1)}`);
-      }
-      // Store for potential HUD display
       window.__lastFPS = currentFPS;
+      if (console && console.info) console.info(`Aetherfall FPS: ${currentFPS.toFixed(1)}`);
       frames = 0;
       fpsTime = 0;
     }
-    
-    // Less frequent FPS update for UI
-    if (performance.now() - lastFPSUpdate > 1000) {
-      lastFPSUpdate = performance.now();
-      if (console && console.info) {
-        console.info(`Aetherfall FPS: ${((frames / (performance.now() - lastFPSUpdate + 0.001)) * 1000).toFixed(1)}`);
-      }
+
+    if (debugPanel && now - lastDebugUpdate > 500) {
+      lastDebugUpdate = now;
+      const gl = renderer.getContext();
+      const size = new THREE.Vector2();
+      renderer.getSize(size);
+      debugPanel.textContent = [
+        `AETHERFALL DEBUG | started=${started}`,
+        `scene children: ${scene.children.length}`,
+        `camera: ${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)}`,
+        `canvas: ${renderer.domElement.width}x${renderer.domElement.height} | viewport: ${size.x}x${size.y}`,
+        `draw calls: ${renderer.info.render.calls} | triangles: ${renderer.info.render.triangles}`,
+        `context lost: ${gl.isContextLost()} | GL error: 0x${gl.getError().toString(16)}`,
+        `last frame error: ${lastFrameError}`,
+      ].join('\\n');
     }
   }
 
