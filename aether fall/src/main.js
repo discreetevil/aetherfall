@@ -136,6 +136,9 @@ async function boot() {
       testRenderer.render(testScene, testCamera);
       const threeCalls = testRenderer.info.render.calls;
       const threeTriangles = testRenderer.info.render.triangles;
+      gl.finish();
+      const threePixel = new Uint8Array(4);
+      gl.readPixels(Math.floor(testCanvas.width / 2), Math.floor(testCanvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, threePixel);
       const threeError = gl.getError();
 
       // Draw a raw WebGL triangle on the same canvas/context as a control.
@@ -183,6 +186,7 @@ async function boot() {
         'mesh visible: ' + testMesh.visible,
         'Three draw calls: ' + threeCalls,
         'Three triangles: ' + threeTriangles,
+        'Three center pixel: ' + Array.from(threePixel).join(','),
         'Three GL error: 0x' + threeError.toString(16),
         'raw triangle: ' + rawStatus,
         'raw center pixel: ' + Array.from(rawPixel).join(','),
