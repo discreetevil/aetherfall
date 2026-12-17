@@ -11,7 +11,7 @@ import { Player, ThirdPersonCamera } from './character.js';
 import { buildWorld } from './world.js';
 import { SkillManager } from './skills.js';
 import { getSettings, remapSetting, isKeyMapping } from './settings.js';
-import { initRender, initLowTier, aetherRender } from './render.js';
+import { initRender, initLowTier } from './render.js';
 
 const settings = getSettings();
 const CYCLE_SECONDS = 20;
