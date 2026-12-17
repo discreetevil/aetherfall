@@ -102,6 +102,72 @@ async function boot() {
   const forcedQuality = params.get('quality');
   const initialWeather = PRESETS[params.get('weather')] ? params.get('weather') : 'sunshine';
 
+  // Isolated raw WebGL diagnostic: distinguishes browser GPU support from Three.js.
+  if (params.has('rawtest')) {
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
+      || canvas.getContext('webgl', { alpha: false, antialias: false });
+    const panel = document.createElement('pre');
+    Object.assign(panel.style, {
+      position: 'fixed', left: '16px', top: '16px', zIndex: '9999',
+      padding: '12px 14px', color: '#fff', background: 'rgba(0,0,0,.82)',
+      border: '1px solid #55d6c2', borderRadius: '8px',
+      font: '13px/1.5 ui-monospace, monospace',
+    });
+    document.body.appendChild(panel);
+    if (!gl) {
+      panel.textContent = 'RAW WEBGL: UNAVAILABLE';
+      return;
+    }
+    const is2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+    const vertexSource = is2
+      ? '#version 300 es\\nin vec2 position;\\nvoid main(){gl_Position=vec4(position,0.0,1.0);}'
+      : 'attribute vec2 position;\\nvoid main(){gl_Position=vec4(position,0.0,1.0);}';
+    const fragmentSource = is2
+      ? '#version 300 es\\nprecision mediump float;\\nout vec4 outColor;\\nvoid main(){outColor=vec4(0.2,0.85,0.65,1.0);}'
+      : 'precision mediump float;\\nvoid main(){gl_FragColor=vec4(0.2,0.85,0.65,1.0);}';
+    const compile = (type, source) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || 'Shader compilation failed');
+      return shader;
+    };
+    try {
+      const program = gl.createProgram();
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSource));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource));
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Program link failed');
+      gl.useProgram(program);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.8,-0.7, 0.8,-0.7, 0,0.8]), gl.STATIC_DRAW);
+      const location = gl.getAttribLocation(program, 'position');
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+      gl.viewport(0, 0, canvas.width = window.innerWidth, canvas.height = window.innerHeight);
+      gl.clearColor(0.05, 0.12, 0.2, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const details = [
+        'RAW WEBGL: ACTIVE',
+        'version: ' + gl.getParameter(gl.VERSION),
+        'renderer: ' + gl.getParameter(gl.RENDERER),
+        'webgl2: ' + is2,
+        'context lost: ' + gl.isContextLost(),
+        'draw error: 0x' + gl.getError().toString(16),
+      ];
+      panel.textContent = details.join(String.fromCharCode(10));
+      canvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        panel.textContent += String.fromCharCode(10) + 'CONTEXT LOST';
+      });
+    } catch (err) {
+      panel.textContent = 'RAW WEBGL ERROR: ' + (err?.stack || err?.message || String(err));
+    }
+    return;
+  }
+
   // ---- renderer ----------------------------------------------------------
   let renderer;
   try {
