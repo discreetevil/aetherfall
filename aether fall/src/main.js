@@ -1141,61 +1141,7 @@ async function boot() {
   let lastFrameError = 'none';
   let lastDebugUpdate = 0;
   let debugPanel = null;
-  let rawProbeStatus = 'not-created';
-  let rawProbeRenderer = 'unknown';
-  let threeProbeStatus = 'not-created';
   if (debugMode) {
-    const threeProbeCanvas = document.createElement('canvas');
-    threeProbeCanvas.width = threeProbeCanvas.height = 64;
-    Object.assign(threeProbeCanvas.style, {
-      position: 'fixed', right: '88px', bottom: '12px', width: '64px', height: '64px',
-      zIndex: '9999', border: '1px solid rgba(231,194,125,.8)', borderRadius: '6px',
-    });
-    document.body.appendChild(threeProbeCanvas);
-    try {
-      const probeRenderer = new THREE.WebGLRenderer({ canvas: threeProbeCanvas, antialias: false, powerPreference: 'low-power' });
-      probeRenderer.setSize(64, 64, false);
-      const probeScene = new THREE.Scene();
-      probeScene.background = new THREE.Color(0x10243a);
-      const probeCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 10);
-      probeCamera.position.z = 2.5;
-      probeScene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ color: 0x55d6c2 })));
-      probeRenderer.render(probeScene, probeCamera);
-      threeProbeStatus = 'active';
-      threeProbeCanvas.addEventListener('webglcontextlost', (event) => {
-        event.preventDefault();
-        threeProbeStatus = 'lost';
-      });
-      threeProbeCanvas.addEventListener('webglcontextrestored', () => {
-        threeProbeStatus = 'restored';
-      });
-    } catch (err) {
-      threeProbeStatus = `failed: ${err?.message || String(err)}`;
-    }
-    const probeCanvas = document.createElement('canvas');
-    probeCanvas.width = 64;
-    probeCanvas.height = 64;
-    Object.assign(probeCanvas.style, {
-      position: 'fixed', right: '12px', bottom: '12px', width: '64px', height: '64px',
-      zIndex: '9999', border: '1px solid rgba(143,233,230,.7)', borderRadius: '6px',
-    });
-    document.body.appendChild(probeCanvas);
-    const probeGl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
-    if (probeGl) {
-      rawProbeStatus = 'active';
-      rawProbeRenderer = String(probeGl.getParameter(probeGl.RENDERER));
-      probeGl.clearColor(0.08, 0.35, 0.55, 1);
-      probeGl.clear(probeGl.COLOR_BUFFER_BIT);
-      probeCanvas.addEventListener('webglcontextlost', (event) => {
-        event.preventDefault();
-        rawProbeStatus = 'lost';
-      });
-      probeCanvas.addEventListener('webglcontextrestored', () => {
-        rawProbeStatus = 'restored';
-      });
-    } else {
-      rawProbeStatus = 'unavailable';
-    }
     debugPanel = document.createElement('pre');
     debugPanel.id = 'aether-debug';
     Object.assign(debugPanel.style, {
@@ -1290,7 +1236,7 @@ async function boot() {
         `canvas: ${renderer.domElement.width}x${renderer.domElement.height} | viewport: ${size.x}x${size.y}`,
         `draw calls: ${renderer.info.render.calls} | triangles: ${renderer.info.render.triangles}`,
         `context lost: ${gl.isContextLost()} | GL error: 0x${gl.getError().toString(16)}`,
-        `renderer: ${gl.getParameter(gl.RENDERER)} | raw probe: ${rawProbeStatus} (${rawProbeRenderer}) | Three.js probe: ${threeProbeStatus}`,
+        `renderer: ${gl.getParameter(gl.RENDERER)}`,
         `last frame error: ${lastFrameError}`,
       ].join(String.fromCharCode(10));
     }
