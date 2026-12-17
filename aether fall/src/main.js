@@ -102,10 +102,11 @@ async function boot() {
   const forcedQuality = params.get('quality');
   const initialWeather = PRESETS[params.get('weather')] ? params.get('weather') : 'sunshine';
 
-  // Isolated Three.js diagnostic on a fresh canvas, before game initialization.
+  // Isolated Three.js + raw WebGL diagnostic on a fresh canvas.
   if (params.has('threetest')) {
     $('loading')?.classList.add('hidden');
     $('start')?.classList.add('hidden');
+    $('hud')?.classList.add('hidden');
     const testCanvas = document.createElement('canvas');
     Object.assign(testCanvas.style, {
       position: 'fixed', inset: '0', width: '100vw', height: '100vh',
@@ -129,52 +130,65 @@ async function boot() {
       const testCamera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10);
       testCamera.position.set(0, 0, 3);
       testCamera.lookAt(0, 0, 0);
-      testCamera.updateProjectionMatrix();
       const testMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x55d6c2 }));
       testScene.add(testMesh);
-      testRenderer.setClearColor(0x10243a, 1);
       const gl = testRenderer.getContext();
-      testRenderer.clear(true, true, true);
       testRenderer.render(testScene, testCamera);
-      gl.finish();
-      let lost = false;
-      let renderCount = 0;
-      let lastError = 'none';
-      testCanvas.addEventListener('webglcontextlost', (event) => {
-        event.preventDefault();
-        lost = true;
-      });
-      function drawTest() {
-        requestAnimationFrame(drawTest);
-        if (!lost) {
-          try {
-            testMesh.rotation.y += 0.008;
-            testRenderer.render(testScene, testCamera);
-            renderCount++;
-          } catch (err) {
-            lastError = err?.stack || err?.message || String(err);
-          }
-        }
-        const pixel = new Uint8Array(4);
-        if (!gl.isContextLost()) gl.readPixels(Math.floor(testCanvas.width / 2), Math.floor(testCanvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-        panel.textContent = [
-          'FRESH CANVAS THREE.JS TEST',
-          'version: ' + (gl.getParameter(gl.VERSION) || 'unavailable'),
-          'renderer: ' + (gl.getParameter(gl.RENDERER) || 'unavailable'),
-          'webgl2: ' + testRenderer.capabilities.isWebGL2,
-          'context lost: ' + gl.isContextLost(),
-          'scene children: ' + testScene.children.length,
-          'mesh visible: ' + testMesh.visible,
-          'camera position: ' + testCamera.position.toArray().join(','),
-          'render calls attempted: ' + renderCount,
-          'draw calls: ' + testRenderer.info.render.calls,
-          'triangles: ' + testRenderer.info.render.triangles,
-          'center pixel: ' + Array.from(pixel).join(','),
-          'GL error: 0x' + gl.getError().toString(16),
-          'last error: ' + lastError,
-        ].join(String.fromCharCode(10));
+      const threeCalls = testRenderer.info.render.calls;
+      const threeTriangles = testRenderer.info.render.triangles;
+      const threeError = gl.getError();
+
+      // Draw a raw WebGL triangle on the same canvas/context as a control.
+      let rawStatus = 'not-run';
+      let rawPixel = new Uint8Array(4);
+      try {
+        const vertexSource = '#version 300 es\\nin vec2 position;\\nvoid main(){gl_Position=vec4(position,0.0,1.0);}';
+        const fragmentSource = '#version 300 es\\nprecision mediump float;\\nout vec4 outColor;\\nvoid main(){outColor=vec4(0.2,0.85,0.65,1.0);}';
+        const compile = (type, source) => {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || 'Shader compile failed');
+          return shader;
+        };
+        const program = gl.createProgram();
+        gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSource));
+        gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource));
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Program link failed');
+        gl.useProgram(program);
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.8,-0.7, 0.8,-0.7, 0,0.8]), gl.STATIC_DRAW);
+        const location = gl.getAttribLocation(program, 'position');
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+        gl.viewport(0, 0, testCanvas.width, testCanvas.height);
+        gl.clearColor(0.05, 0.12, 0.2, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.finish();
+        gl.readPixels(Math.floor(testCanvas.width / 2), Math.floor(testCanvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rawPixel);
+        rawStatus = 'drawn';
+      } catch (err) {
+        rawStatus = 'failed: ' + (err?.message || String(err));
       }
-      drawTest();
+      panel.textContent = [
+        'THREE.JS + RAW WEBGL CONTROL TEST',
+        'Three version: ' + THREE.REVISION,
+        'WebGL: ' + gl.getParameter(gl.VERSION),
+        'renderer: ' + gl.getParameter(gl.RENDERER),
+        'canvas: ' + testCanvas.width + 'x' + testCanvas.height,
+        'scene children: ' + testScene.children.length,
+        'mesh visible: ' + testMesh.visible,
+        'Three draw calls: ' + threeCalls,
+        'Three triangles: ' + threeTriangles,
+        'Three GL error: 0x' + threeError.toString(16),
+        'raw triangle: ' + rawStatus,
+        'raw center pixel: ' + Array.from(rawPixel).join(','),
+        'context lost: ' + gl.isContextLost(),
+        'final GL error: 0x' + gl.getError().toString(16),
+      ].join(String.fromCharCode(10));
     } catch (err) {
       panel.textContent = 'THREE.JS TEST ERROR: ' + (err?.stack || err?.message || String(err));
     }
