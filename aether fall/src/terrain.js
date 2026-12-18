@@ -458,18 +458,24 @@ export function createTerrain(scene, detailTexture, quality = 1) {
     map.repeat.set(42, 42);
   }
 
-  const mat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.98,
-    metalness: 0.0,
-    map: map || null,
-    bumpMap: map || null,
-    bumpScale: 1.15,
-    envMapIntensity: 0.35,
-  });
+  const mat = quality < 0.75
+    ? new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        map: map || null,
+        side: THREE.FrontSide,
+      })
+    : new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.98,
+        metalness: 0.0,
+        map: map || null,
+        bumpMap: map || null,
+        bumpScale: 1.15,
+        envMapIntensity: 0.35,
+      });
 
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = quality >= 0.75;
   mesh.castShadow = false;
   mesh.name = 'Terrain';
   scene.add(mesh);
