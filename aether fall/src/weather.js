@@ -154,8 +154,8 @@ export class WeatherSystem {
     this.audio = opts.audio || null;
     this.getHeight = opts.getHeight || (() => 0);
     this.leafTexture = opts.leafTexture || null;
-    this.rainCount = opts.rainCount || 4200;
-    this.leafCount = opts.leafCount || 420;
+    this.rainCount = opts.rainCount ?? 4200;
+    this.leafCount = opts.leafCount ?? 420;
 
     this.mode = opts.initial && PRESETS[opts.initial] ? opts.initial : 'sunshine';
     this.current = makeCurrent(PRESETS[this.mode]);
