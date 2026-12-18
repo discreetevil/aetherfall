@@ -88,7 +88,8 @@ function boostCartoonyColor(mat, sat=0.18, light=0.06) {
   c.b = Math.min(1, avg + (c.b - avg) * (1 + sat) + light);
 }
 
-function enhanceMaterials(root) {
+function enhanceMaterials(root, quality = 1) {
+  const useGrain = quality >= 0.75;
   const materials = new Map();
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -100,7 +101,7 @@ function enhanceMaterials(root) {
     m.envMapIntensity = 0.55;
     if (name.startsWith('Stone')) {
       boostCartoonyColor(m, 0.1, 0.06);
-      grainPatch(m, {
+      if (useGrain) grainPatch(m, {
         freq: name === 'StoneMoss' ? 1.25 : 1.55,
         strength: 0.2,
         moss: name === 'StoneMoss' ? 1.0 : 0.55,
@@ -109,7 +110,7 @@ function enhanceMaterials(root) {
       m.roughness = Math.min(1, (m.roughness ?? 0.9) * 0.98);
     } else if (name === 'Rock' || name === 'RockWarm') {
       boostCartoonyColor(m, 0.1, 0.06);
-      grainPatch(m, { freq: 1.2, strength: 0.2, moss: name === 'RockWarm' ? 0.8 : 0.2, key: 'rock' });
+      if (useGrain) grainPatch(m, { freq: 1.2, strength: 0.2, moss: name === 'RockWarm' ? 0.8 : 0.2, key: 'rock' });
     } else if (name === 'DeadWood' || name === 'Wood') {
       boostCartoonyColor(m, 0.18, 0.05);
       grainPatch(m, { freq: 4.8, strength: 0.18, moss: 0.0, key: 'wood' });
@@ -147,8 +148,8 @@ export function buildWorld(scene, gltfs, opts = {}) {
       if (child.name && !assets[child.name]) assets[child.name] = child;
     }
   }
-  enhanceMaterials(gltfs[0].scene);
-  enhanceMaterials(gltfs[1].scene);
+  enhanceMaterials(gltfs[0].scene, quality);
+  enhanceMaterials(gltfs[1].scene, quality);
 
   // collect unique materials with base roughness for wetness
   const seen = new Set();
@@ -297,9 +298,11 @@ export function buildWorld(scene, gltfs, opts = {}) {
     glow.position.set(0, 2.05, 0);
     glow.scale.set(3.4, 3.4, 1);
     group.add(glow);
-    const light = new THREE.PointLight(0xff8a3c, 36, 22, 2.0);
-    light.position.set(0, 2.15, 0);
-    group.add(light);
+    const light = quality >= 0.75 ? new THREE.PointLight(0xff8a3c, 36, 22, 2.0) : null;
+    if (light) {
+      light.position.set(0, 2.15, 0);
+      group.add(light);
+    }
     scene.add(group);
     braziers.push({ group, glow, light, flame, seed: i * 2.13 });
   });
@@ -375,7 +378,7 @@ export function buildWorld(scene, gltfs, opts = {}) {
   const crystalLights = [];
   crystalSpots.forEach(([cx, cz, s], i) => {
     place(i % 2 === 0 ? 'Crystal_A' : 'Crystal_B', cx, cz, { rot: i * 1.7, scale: s, yoff: -0.1, colliders: 1.0 });
-    if (i < 3) {
+    if (i < 3 && quality >= 0.75) {
       const gy = terrainHeight(cx, cz);
       const light = new THREE.PointLight(0x4fd8ff, 16, 15, 2.0);
       light.position.set(cx, gy + 2.3, cz);
@@ -737,8 +740,10 @@ export function buildWorld(scene, gltfs, opts = {}) {
     for (const b of braziers) {
       const f1 = Math.sin(time * 9.0 + b.seed) * 0.5 + Math.sin(time * 14.3 + b.seed * 2.0) * 0.3;
       const f2 = Math.sin(time * 11.0 + b.seed * 3.0) * 0.5;
-      b.light.intensity = 34 + f1 * 7;
-      b.light.position.x = Math.sin(time * 7.0 + b.seed) * 0.08;
+      if (b.light) {
+        b.light.intensity = 34 + f1 * 7;
+        b.light.position.x = Math.sin(time * 7.0 + b.seed) * 0.08;
+      }
       b.glow.material.opacity = 0.5 + f1 * 0.08;
       b.glow.scale.setScalar(3.3 + f2 * 0.25);
       if (b.flame) {
