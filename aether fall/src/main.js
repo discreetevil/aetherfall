@@ -394,7 +394,7 @@ async function boot() {
     uWind: { value: 0.22 },
     uWindDir: { value: new THREE.Vector2(0.82, 0.38) },
   };
-  const grassCount = low ? 100 : Math.round(9500 * quality);
+  const grassCount = low ? 0 : Math.round(9500 * quality);
   const grass = createGrass(scene, windUniforms, grassCount);
 
   // ---- audio -------------------------------------------------------------
@@ -583,8 +583,9 @@ async function boot() {
   // ---- weather & player --------------------------------------------------
   const weather = new WeatherSystem(scene, {
     audio, getHeight, leafTexture,
-    rainCount: low ? 40 : Math.round(4200 * quality),
-    leafCount: low ? 8 : Math.round(420 * quality),
+    rainCount: low ? 0 : Math.round(4200 * quality),
+    leafCount: low ? 0 : Math.round(420 * quality),
+    effects: !low,
     initial: initialWeather,
   });
   weather.setMode(initialWeather, true);
