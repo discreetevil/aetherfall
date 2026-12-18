@@ -274,13 +274,9 @@ async function boot() {
   // ---- renderer ----------------------------------------------------------
   let renderer;
   try {
-    const useWebGL1 = params.has('webgl1') || params.get('quality') === 'low';
-    const webgl1Context = useWebGL1 ? canvas.getContext('webgl', {
-      alpha: false, antialias: false,
-      failIfMajorPerformanceCaveat: false,
-    }) : undefined;
+    // Three.js r163+ requires WebGL2; never pass a WebGL1 context here.
     renderer = new THREE.WebGLRenderer({
-      canvas, context: webgl1Context, antialias: false,
+      canvas, antialias: false,
       failIfMajorPerformanceCaveat: false,
     });
   } catch (err) {
@@ -299,12 +295,13 @@ async function boot() {
   const gpuName = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   const isSoftwareGpu = /swiftshader|llvmpipe|software|microsoft basic/i.test(String(gpuName));
   const supportsWebGL2 = renderer.capabilities.isWebGL2;
-  let quality = isSoftwareGpu ? 0.25 : (isMobile || !supportsWebGL2 ? 0.42 : 1.0);
-  if (forcedQuality === 'low') quality = 0.25;
+  // Conservative default for integrated/older GPUs; high can be explicitly requested.
+  let quality = 0.25;
+  if (forcedQuality === 'medium') quality = 0.42;
   if (forcedQuality === 'high') quality = 1.0;
   const low = quality < 0.75;
 
-  const pixelRatio = low ? (isSoftwareGpu ? 0.7 : 0.85) : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
+  const pixelRatio = low ? 0.6 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 
@@ -386,7 +383,7 @@ async function boot() {
 
   // ---- textures & terrain ------------------------------------------------
   setLoading(0.08, 'Shaping the hills…');
-  const groundTexture = makeGroundDetailTexture(renderer);
+  const groundTexture = low ? null : makeGroundDetailTexture(renderer);
   const leafTexture = makeLeafTexture();
   const glowTexture = makeGlowTexture();
 
@@ -397,7 +394,7 @@ async function boot() {
     uWind: { value: 0.22 },
     uWindDir: { value: new THREE.Vector2(0.82, 0.38) },
   };
-  const grassCount = low ? 300 : Math.round(9500 * quality);
+  const grassCount = low ? 100 : Math.round(9500 * quality);
   const grass = createGrass(scene, windUniforms, grassCount);
 
   // ---- audio -------------------------------------------------------------
@@ -586,13 +583,13 @@ async function boot() {
   // ---- weather & player --------------------------------------------------
   const weather = new WeatherSystem(scene, {
     audio, getHeight, leafTexture,
-    rainCount: low ? 150 : Math.round(4200 * quality),
-    leafCount: low ? 30 : Math.round(420 * quality),
+    rainCount: low ? 40 : Math.round(4200 * quality),
+    leafCount: low ? 8 : Math.round(420 * quality),
     initial: initialWeather,
   });
   weather.setMode(initialWeather, true);
 
-  const dust = new FootDust(scene, glowTexture, low ? 10 : 22);
+  const dust = new FootDust(scene, glowTexture, low ? 4 : 22);
   // cartoony atmosphere haze rings (subtle)
   const ringGeo = new THREE.RingGeometry(18, 18.25, 80);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent:true, opacity:0.08, side:THREE.DoubleSide, depthWrite:false });
