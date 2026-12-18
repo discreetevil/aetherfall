@@ -518,6 +518,7 @@ function makeTuftGeometry(blades = 5) {
 }
 
 export function createGrass(scene, windUniforms, count = 9000) {
+  if (count <= 0) return null;
   const rng = mulberry32(2024);
   const geo = makeTuftGeometry(6);
   const mat = new THREE.MeshStandardMaterial({
