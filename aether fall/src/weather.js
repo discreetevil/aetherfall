@@ -156,6 +156,7 @@ export class WeatherSystem {
     this.leafTexture = opts.leafTexture || null;
     this.rainCount = opts.rainCount ?? 4200;
     this.leafCount = opts.leafCount ?? 420;
+    this.effects = opts.effects !== false;
 
     this.mode = opts.initial && PRESETS[opts.initial] ? opts.initial : 'sunshine';
     this.current = makeCurrent(PRESETS[this.mode]);
@@ -374,7 +375,7 @@ export class WeatherSystem {
     this.rainUniforms.uTime.value = time;
     this.rainUniforms.uRain.value = c.rain;
     this.rainUniforms.uWind.value = c.wind;
-    this.rain.visible = c.rain > 0.02;
+    this.rain.visible = this.rainCount > 0 && c.rain > 0.02;
 
     this.leafUniforms.uTime.value = time;
     this.leafUniforms.uWind.value = c.wind;
@@ -398,7 +399,7 @@ export class WeatherSystem {
     this.leafUniforms.uCam.value.copy(camera.position);
 
     // lightning scheduling
-    if (cur.lightning > 0.35) {
+    if (this.effects && cur.lightning > 0.35) {
       this.nextStrike -= dt;
       if (this.nextStrike <= 0) this._strike(playerPos, camera, time);
     } else {
