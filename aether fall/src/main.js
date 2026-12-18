@@ -310,6 +310,51 @@ async function boot() {
   scene.fog = new THREE.FogExp2(0xcff1ff, 0.0026);
   const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1600);
 
+  function runStageTest(stageName) {
+    $('loading')?.classList.add('hidden');
+    $('start')?.classList.add('hidden');
+    $('hud')?.classList.add('hidden');
+    camera.position.set(0, 28, 42);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    const gl = renderer.getContext();
+    let frame = 0;
+    let error = 'none';
+    const panel = document.createElement('pre');
+    Object.assign(panel.style, {
+      position: 'fixed', left: '12px', top: '12px', zIndex: '9999',
+      padding: '10px 12px', color: '#d9f7ff', background: 'rgba(0,0,0,.84)',
+      border: '1px solid rgba(143,233,230,.6)', borderRadius: '8px',
+      font: '12px/1.45 ui-monospace, monospace', whiteSpace: 'pre-wrap',
+    });
+    document.body.appendChild(panel);
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      error = 'context lost: ' + (event.statusMessage || 'no status message');
+    });
+    function loop() {
+      requestAnimationFrame(loop);
+      try {
+        renderer.render(scene, camera);
+        frame++;
+      } catch (err) {
+        error = err?.stack || err?.message || String(err);
+      }
+      panel.textContent = [
+        'AETHERFALL STAGE TEST: ' + stageName,
+        'scene children: ' + scene.children.length,
+        'frames: ' + frame,
+        'draw calls: ' + renderer.info.render.calls,
+        'triangles: ' + renderer.info.render.triangles,
+        'canvas: ' + canvas.width + 'x' + canvas.height,
+        'context lost: ' + gl.isContextLost(),
+        'GL error: 0x' + gl.getError().toString(16),
+        'error: ' + error,
+      ].join(String.fromCharCode(10));
+    }
+    loop();
+  }
+
   // ---- render foundation (P0-2) ----
   if (low) {
     initLowTier(renderer, scene, camera);
@@ -388,6 +433,7 @@ async function boot() {
   const glowTexture = makeGlowTexture();
 
   const terrain = createTerrain(scene, groundTexture, quality);
+  if (params.get('stage') === 'terrain') { runStageTest('terrain'); return; }
 
   const windUniforms = {
     uTime: { value: 0 },
