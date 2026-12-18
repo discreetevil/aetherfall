@@ -314,6 +314,10 @@ async function boot() {
     $('loading')?.classList.add('hidden');
     $('start')?.classList.add('hidden');
     $('hud')?.classList.add('hidden');
+    if (params.has('nofog')) scene.fog = null;
+    if (params.has('nolights')) {
+      for (const child of [...scene.children]) if (child.isLight) scene.remove(child);
+    }
     camera.position.set(0, 28, 42);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
@@ -342,6 +346,7 @@ async function boot() {
       }
       panel.textContent = [
         'AETHERFALL STAGE TEST: ' + stageName,
+        'mode: ' + (params.has('nofog') ? 'no-fog ' : '') + (params.has('nolights') ? 'no-lights' : 'default'),
         'scene children: ' + scene.children.length,
         'frames: ' + frame,
         'draw calls: ' + renderer.info.render.calls,
