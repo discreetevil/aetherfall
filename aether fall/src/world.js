@@ -113,13 +113,13 @@ function enhanceMaterials(root, quality = 1) {
       if (useGrain) grainPatch(m, { freq: 1.2, strength: 0.2, moss: name === 'RockWarm' ? 0.8 : 0.2, key: 'rock' });
     } else if (name === 'DeadWood' || name === 'Wood') {
       boostCartoonyColor(m, 0.18, 0.05);
-      grainPatch(m, { freq: 4.8, strength: 0.18, moss: 0.0, key: 'wood' });
+      if (useGrain) grainPatch(m, { freq: 4.8, strength: 0.18, moss: 0.0, key: 'wood' });
     } else if (name === 'Pine' || name === 'PineLight' || name === 'Bush') {
       boostCartoonyColor(m, 0.28, 0.08);
-      grainPatch(m, { freq: 2.2, strength: 0.16, moss: 0.0, key: 'foliage' });
+      if (useGrain) grainPatch(m, { freq: 2.2, strength: 0.16, moss: 0.0, key: 'foliage' });
     } else if (name.startsWith('Autumn')) {
       boostCartoonyColor(m, 0.35, 0.1);
-      grainPatch(m, { freq: 2.0, strength: 0.14, moss: 0.0, key: 'foliage' });
+      if (useGrain) grainPatch(m, { freq: 2.0, strength: 0.14, moss: 0.0, key: 'foliage' });
     } else if (name === 'Crystal' || name === 'CrystalCyan' || name === 'CrystalPurple') {
       boostCartoonyColor(m, 0.25, 0.05);
       if ('emissiveIntensity' in m) m.emissiveIntensity = (m.emissiveIntensity || 1) * 1.4;
